@@ -1,136 +1,92 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import ProgressBar from './ProgressBar';
 import QuestionCounter from './QuestionCounter';
 import VocabularyWord from './VocabularyWord';
-import PictureGrid, { type PictureOption } from './PictureGrid';
+import PictureGrid from './PictureGrid';
 import FeedbackCard from './FeedbackCard';
 import GameOverScreen from './GameOverScreen';
-import { vocabularyWords, getRandomWrongAnswers, shuffleArray } from '@/data/vocabulary';
-import type { VocabularyWord as VocabWord } from '@/data/vocabulary';
+import { useGameState } from '@/hooks/useGameState';
+import type { CEFRLevel } from '@/data/vocabulary';
 
-const TOTAL_QUESTIONS = 5;
 const FEEDBACK_DELAY = 2000;
 
-interface GameState {
-  currentQuestionIndex: number;
-  score: number;
-  selectedAnswer: string | undefined;
-  showFeedback: boolean;
-  showResults: boolean;
-  isGameOver: boolean;
-  currentQuestion: VocabWord | null;
-  options: PictureOption[];
+interface LevelUpNotificationProps {
+  newLevel: CEFRLevel;
+  onDismiss: () => void;
+}
+
+function LevelUpNotification({ newLevel, onDismiss }: LevelUpNotificationProps) {
+  useEffect(() => {
+    const timer = setTimeout(onDismiss, 3000);
+    return () => clearTimeout(timer);
+  }, [onDismiss]);
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 animate-in fade-in-0 duration-300">
+      <Card className="max-w-sm mx-4 text-center bg-primary text-primary-foreground border-primary">
+        <CardContent className="p-8 space-y-4">
+          <div className="text-6xl">🎉</div>
+          <h2 className="text-2xl font-bold">¡Nivel Superado!</h2>
+          <p className="text-lg">You've advanced to level {newLevel}!</p>
+          <Badge variant="secondary" className="text-lg px-4 py-2">
+            {newLevel} Level
+          </Badge>
+        </CardContent>
+      </Card>
+    </div>
+  );
 }
 
 export default function SpanishGame() {
-  const [gameState, setGameState] = useState<GameState>(() => ({
-    currentQuestionIndex: 0,
-    score: 0,
-    selectedAnswer: undefined,
-    showFeedback: false,
-    showResults: false,
-    isGameOver: false,
-    currentQuestion: null,
-    options: [],
-  }));
-
-  // Initialize or generate new question
-  const generateQuestion = useCallback((questionIndex: number) => {
-    if (questionIndex >= TOTAL_QUESTIONS) {
-      setGameState(prev => ({ ...prev, isGameOver: true }));
-      return;
-    }
-
-    // Select a random question
-    const randomWord = vocabularyWords[Math.floor(Math.random() * vocabularyWords.length)];
-    
-    // Get wrong answers
-    const wrongAnswers = getRandomWrongAnswers(randomWord, 3);
-    
-    // Create options with correct and wrong answers
-    const options: PictureOption[] = [
-      { ...randomWord, isCorrect: true },
-      ...wrongAnswers.map(word => ({ ...word, isCorrect: false }))
-    ];
-    
-    // Shuffle options
-    const shuffledOptions = shuffleArray(options);
-
-    setGameState(prev => ({
-      ...prev,
-      currentQuestion: randomWord,
-      options: shuffledOptions,
-      selectedAnswer: undefined,
-      showFeedback: false,
-      showResults: false,
-    }));
-  }, []);
+  const {
+    gameStats,
+    currentQuestion,
+    selectedAnswer,
+    showResults,
+    showFeedback,
+    isGameComplete,
+    questionsPerRound,
+    generateNewQuestion,
+    handleAnswerSelect,
+    restartGame,
+    proceedToNextQuestion,
+    dismissLevelUp,
+  } = useGameState();
 
   // Initialize first question
   useEffect(() => {
-    generateQuestion(0);
-  }, [generateQuestion]);
+    generateNewQuestion();
+  }, [generateNewQuestion]);
 
-  const handleAnswerSelect = useCallback((answer: PictureOption) => {
-    if (gameState.showResults || gameState.showFeedback) return;
-
-    setGameState(prev => ({
-      ...prev,
-      selectedAnswer: answer.id,
-      showResults: true,
-    }));
-
-    // Show feedback after short delay
-    setTimeout(() => {
-      const isCorrect = answer.isCorrect;
-      const newScore = isCorrect ? gameState.score + 10 : gameState.score;
-
-      setGameState(prev => ({
-        ...prev,
-        showFeedback: true,
-        score: newScore,
-      }));
-
-      // Move to next question after feedback delay
-      setTimeout(() => {
-        const nextQuestionIndex = gameState.currentQuestionIndex + 1;
-        
-        setGameState(prev => ({
-          ...prev,
-          currentQuestionIndex: nextQuestionIndex,
-        }));
-
-        generateQuestion(nextQuestionIndex);
+  // Auto-proceed to next question after feedback
+  useEffect(() => {
+    if (showFeedback) {
+      const timer = setTimeout(() => {
+        proceedToNextQuestion();
       }, FEEDBACK_DELAY);
+      return () => clearTimeout(timer);
+    }
+  }, [showFeedback, proceedToNextQuestion]);
 
-      console.log(
-        `Question ${gameState.currentQuestionIndex + 1}: ${answer.word} - ${isCorrect ? 'CORRECT' : 'INCORRECT'} (Score: ${newScore})`
-      );
-    }, 300);
-  }, [gameState.showResults, gameState.showFeedback, gameState.score, gameState.currentQuestionIndex, generateQuestion]);
+  // Level up notification
+  if (gameStats.levelUpJustAchieved) {
+    return (
+      <LevelUpNotification
+        newLevel={gameStats.currentLevel}
+        onDismiss={dismissLevelUp}
+      />
+    );
+  }
 
-  const restartGame = useCallback(() => {
-    setGameState({
-      currentQuestionIndex: 0,
-      score: 0,
-      selectedAnswer: undefined,
-      showFeedback: false,
-      showResults: false,
-      isGameOver: false,
-      currentQuestion: null,
-      options: [],
-    });
-    generateQuestion(0);
-  }, [generateQuestion]);
-
-  // Game over screen
-  if (gameState.isGameOver) {
+  // Game complete screen
+  if (isGameComplete) {
     return (
       <div className="min-h-screen bg-background p-4 flex items-center justify-center">
         <GameOverScreen
-          score={gameState.score}
-          totalQuestions={TOTAL_QUESTIONS}
+          score={gameStats.totalScore}
+          totalQuestions={questionsPerRound}
           onRestart={restartGame}
         />
       </div>
@@ -138,7 +94,7 @@ export default function SpanishGame() {
   }
 
   // Loading state
-  if (!gameState.currentQuestion) {
+  if (!currentQuestion) {
     return (
       <div className="min-h-screen bg-background p-4 flex items-center justify-center">
         <div className="text-center">
@@ -152,16 +108,27 @@ export default function SpanishGame() {
   return (
     <div className="min-h-screen bg-background p-4">
       <div className="max-w-2xl mx-auto space-y-6">
-        {/* Progress Bar */}
-        <ProgressBar 
-          currentQuestion={gameState.currentQuestionIndex} 
-          totalQuestions={TOTAL_QUESTIONS} 
-        />
+        {/* Level Display and Progress Bar */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <Badge variant="outline" className="text-lg px-4 py-2">
+              Level {gameStats.currentLevel}
+            </Badge>
+            <div className="text-sm text-muted-foreground">
+              {gameStats.correctAnswersAtCurrentLevel}/{gameStats.questionsAtCurrentLevel} correct at this level
+            </div>
+          </div>
+          
+          <ProgressBar 
+            currentQuestion={gameStats.totalQuestionsAnswered} 
+            totalQuestions={questionsPerRound} 
+          />
+        </div>
 
         {/* Question Counter */}
         <QuestionCounter 
-          currentQuestion={gameState.currentQuestionIndex + 1} 
-          totalQuestions={TOTAL_QUESTIONS} 
+          currentQuestion={gameStats.totalQuestionsAnswered + 1} 
+          totalQuestions={questionsPerRound} 
         />
 
         {/* Main Game Card */}
@@ -169,22 +136,25 @@ export default function SpanishGame() {
           <CardContent className="p-8 space-y-8">
             {/* Vocabulary Word */}
             <VocabularyWord 
-              word={gameState.currentQuestion.word} 
-              autoPlay={!gameState.showFeedback && !gameState.showResults}
+              word={currentQuestion.word.word} 
+              autoPlay={!showFeedback && !showResults}
             />
 
             {/* Picture Grid */}
             <PictureGrid
-              options={gameState.options}
-              selectedAnswer={gameState.selectedAnswer}
-              showResults={gameState.showResults}
+              options={currentQuestion.options}
+              selectedAnswer={selectedAnswer}
+              showResults={showResults}
               onAnswerSelect={handleAnswerSelect}
             />
 
             {/* Score Display */}
-            <div className="text-center">
+            <div className="text-center space-y-2">
               <p className="text-lg font-semibold text-muted-foreground">
-                Score: <span className="text-primary" data-testid="current-score">{gameState.score}</span>
+                Total Score: <span className="text-primary" data-testid="current-score">{gameStats.totalScore}</span>
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Overall Accuracy: {gameStats.totalQuestionsAnswered > 0 ? Math.round((gameStats.totalCorrectAnswers / gameStats.totalQuestionsAnswered) * 100) : 0}%
               </p>
             </div>
           </CardContent>
@@ -192,9 +162,9 @@ export default function SpanishGame() {
 
         {/* Feedback Card */}
         <FeedbackCard
-          isCorrect={gameState.selectedAnswer ? gameState.options.find(opt => opt.id === gameState.selectedAnswer)?.isCorrect || false : false}
-          correctTranslation={gameState.currentQuestion.translation}
-          isVisible={gameState.showFeedback}
+          isCorrect={selectedAnswer ? currentQuestion.options.find(opt => opt.id === selectedAnswer)?.isCorrect || false : false}
+          correctTranslation={currentQuestion.word.translation}
+          isVisible={showFeedback}
         />
       </div>
     </div>

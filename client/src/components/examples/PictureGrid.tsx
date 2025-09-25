@@ -1,5 +1,5 @@
 import PictureGrid, { type PictureOption } from '../PictureGrid';
-import { vocabularyWords } from '@/data/vocabulary';
+import { getVocabularyForLevel } from '@/data/vocabulary';
 import { useState } from 'react';
 
 export default function PictureGridExample() {
@@ -7,11 +7,12 @@ export default function PictureGridExample() {
   const [showResults, setShowResults] = useState(false);
 
   // todo: remove mock functionality
+  const a1Words = getVocabularyForLevel('A1');
   const mockOptions: PictureOption[] = [
-    { ...vocabularyWords[0], isCorrect: true },  // cat
-    { ...vocabularyWords[1], isCorrect: false }, // dog
-    { ...vocabularyWords[2], isCorrect: false }, // apple
-    { ...vocabularyWords[3], isCorrect: false }, // banana
+    { ...a1Words[0], isCorrect: true },  // cat
+    { ...a1Words[1], isCorrect: false }, // dog
+    { ...a1Words[2], isCorrect: false }, // apple
+    { ...a1Words[3], isCorrect: false }, // banana
   ];
 
   const handleAnswerSelect = (answer: PictureOption) => {
