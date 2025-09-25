@@ -1,0 +1,89 @@
+I want you to build a Spanish vocabulary learning game (similar to Duolingo’s style). Please follow these detailed instructions:
+
+🎯 Game Goal
+
+Teach Spanish vocabulary by letting the user listen to a word and choose the correct picture.
+
+🖥️ User Interface (UI)
+
+At the very top: a colorful progress bar that updates as the player answers questions.
+
+Below the progress bar: display the question number (e.g., “Question 3 of 10”).
+
+Below the question number: display the vocabulary word in Spanish (text).
+
+Under the word: play audio pronunciation of the Spanish word (using a built-in browser audio player or text-to-speech).
+
+Below that: show 4 pictures arranged in a grid.
+
+One picture is correct (related to the vocabulary word).
+
+Three pictures are wrong options.
+
+UI should be simple, colorful, and attractive for all ages (big buttons, bright colors, rounded corners).
+
+🎮 Game Logic
+
+When the user enters the game:
+
+Show the first question (progress bar at 0%).
+
+Display the Spanish word.
+
+Automatically play its pronunciation.
+
+The user clicks on one of the 4 pictures:
+
+✅ If the choice is correct:
+
+Award points (e.g., +10).
+
+Show a message: “Correct!” with the English translation/explanation of the word.
+
+Move to the next question after a short delay (e.g., 2 seconds).
+
+❌ If the choice is wrong:
+
+Do not give points.
+
+Show: “Incorrect. The correct answer is [English translation].”
+
+Highlight the correct picture.
+
+Move to the next question after a short delay.
+
+Update the progress bar each time a question is completed.
+
+After the last question, show:
+
+“Game Over!”
+
+The total score (points earned).
+
+⚙️ Technical Details
+
+Use HTML, CSS, and JavaScript (no backend required).
+
+Store vocabulary words, images, and English translations in a JavaScript array of objects (e.g., {word: "gato", translation: "cat", image: "cat.png"}).
+
+Use JavaScript to handle:
+
+Question display and randomization of answer order.
+
+Progress bar updates.
+
+Audio playback (either play a pre-recorded mp3 file or use Web Speech API text-to-speech for pronunciation).
+
+Score calculation and display.
+
+Make sure the layout is responsive (works on desktop and mobile).
+
+🎨 Design Style
+
+Colorful, cheerful theme (like Duolingo).
+
+Rounded buttons and image containers.
+
+Use CSS transitions for smooth effects (e.g., highlight correct answer in green, wrong in red).
+
+Large, easy-to-click/tap UI elements.
